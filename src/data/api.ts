@@ -5,6 +5,7 @@ export const allowedRoles = ['staff', 'limited_staff', 'instructor', 'support'];
 
 interface CourseRole {
   course_id: string;
+  org?: string;
   role: string;
 }
 
@@ -18,12 +19,16 @@ export interface AssignmentTypesData {
 /**
  * getCanUserViewGradebook(courseId)
  * Fetches the current user's roles and derives whether they may view the
- * gradebook for this course (staff, or holding an allowed role in the course).
+ * gradebook (global staff, or holding an allowed course or organization role).
  */
 export const getCanUserViewGradebook = async (courseId: string): Promise<boolean> => {
   const { data } = await lms.api.fetch.roles(courseId);
+  const courseOrg = /^course-v1:([^+]+)\+[^+]+\+[^+]+/.exec(courseId)?.[1];
   const isAllowedRole = (role: CourseRole) => (
-    role.course_id === courseId && allowedRoles.includes(role.role)
+    allowedRoles.includes(role.role) && (
+      role.course_id === courseId
+      || (role.course_id === 'None' && courseOrg !== undefined && role.org === courseOrg)
+    )
   );
   return Boolean(data.is_staff || (data.roles || []).some(isAllowedRole));
 };
