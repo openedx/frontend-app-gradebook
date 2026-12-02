@@ -23,44 +23,85 @@ describe('gradebook data api', () => {
   });
 
   describe('getCanUserViewGradebook', () => {
+    const courseId = 'course-v1:OpenedX+DemoX+DemoCourse';
+
     it('returns true for staff users regardless of roles', async () => {
       rolesMock.mockResolvedValue({ data: { is_staff: true, roles: [] } });
-      await expect(getCanUserViewGradebook('course-v1:X')).resolves.toBe(true);
+      await expect(getCanUserViewGradebook(courseId)).resolves.toBe(true);
     });
 
     it('returns true when the user holds an allowed role in the course', async () => {
       rolesMock.mockResolvedValue({
         data: {
           is_staff: false,
-          roles: [{ course_id: 'course-v1:X', role: 'staff' }],
+          roles: [{ org: 'OpenedX', course_id: courseId, role: 'staff' }],
         },
       });
-      await expect(getCanUserViewGradebook('course-v1:X')).resolves.toBe(true);
+      await expect(getCanUserViewGradebook(courseId)).resolves.toBe(true);
+      expect(rolesMock).toHaveBeenCalledWith(courseId);
+    });
+
+    it.each(['instructor', 'staff', 'limited_staff', 'support'])(
+      'returns true for an organization-level %s role in the course organization',
+      async (role) => {
+        rolesMock.mockResolvedValue({
+          data: { roles: [{ org: 'OpenedX', course_id: 'None', role }] },
+        });
+        await expect(getCanUserViewGradebook(courseId)).resolves.toBe(true);
+      },
+    );
+
+    it('returns true for a platform-wide role represented by one entry per organization', async () => {
+      rolesMock.mockResolvedValue({
+        data: {
+          roles: [
+            { org: 'AnotherOrg', course_id: 'None', role: 'staff' },
+            { org: 'OpenedX', course_id: 'None', role: 'staff' },
+          ],
+        },
+      });
+      await expect(getCanUserViewGradebook(courseId)).resolves.toBe(true);
+    });
+
+    it.each([
+      ['AnotherOrg', 'None'],
+      ['OpenedX', null],
+    ])('returns false for a role with nonmatching scope (%s, %s)', async (org, scope) => {
+      rolesMock.mockResolvedValue({
+        data: { roles: [{ org, course_id: scope, role: 'staff' }] },
+      });
+      await expect(getCanUserViewGradebook(courseId)).resolves.toBe(false);
     });
 
     it('returns false when the allowed role is for a different course', async () => {
       rolesMock.mockResolvedValue({
         data: {
           is_staff: false,
-          roles: [{ course_id: 'course-v1:Other', role: 'staff' }],
+          roles: [{ org: 'OpenedX', course_id: 'course-v1:OpenedX+Another+Course', role: 'staff' }],
         },
       });
-      await expect(getCanUserViewGradebook('course-v1:X')).resolves.toBe(false);
+      await expect(getCanUserViewGradebook(courseId)).resolves.toBe(false);
     });
 
-    it('returns false for roles not in the allow-list', async () => {
+    it.each([courseId, 'None'])('returns false for a student role scoped to %s', async (scope) => {
       rolesMock.mockResolvedValue({
         data: {
           is_staff: false,
-          roles: [{ course_id: 'course-v1:X', role: 'student' }],
+          roles: [{ org: 'OpenedX', course_id: scope, role: 'student' }],
         },
       });
-      await expect(getCanUserViewGradebook('course-v1:X')).resolves.toBe(false);
+      await expect(getCanUserViewGradebook(courseId)).resolves.toBe(false);
     });
 
     it('handles missing roles array without throwing', async () => {
       rolesMock.mockResolvedValue({ data: {} });
-      await expect(getCanUserViewGradebook('course-v1:X')).resolves.toBe(false);
+      await expect(getCanUserViewGradebook(courseId)).resolves.toBe(false);
+    });
+
+    it('rejects when the enrollment roles request fails', async () => {
+      const error = new Error('Roles request failed');
+      rolesMock.mockRejectedValue(error);
+      await expect(getCanUserViewGradebook(courseId)).rejects.toBe(error);
     });
   });
 
