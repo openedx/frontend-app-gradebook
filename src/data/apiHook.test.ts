@@ -76,6 +76,27 @@ describe('root apiHook', () => {
       await waitFor(() => expect(result.current).toBe(false));
     });
 
+    it('returns false when the LMS denies the gradebook permission', async () => {
+      assignmentTypesMock.mockRejectedValue({
+        response: { status: 403, data: { error_code: 'user_permissions' } },
+      });
+      const { result } = renderQueryHook(useCanViewGradebook);
+      await waitFor(() => expect(assignmentTypesMock).toHaveBeenCalledWith('course-v1:X'));
+      await waitFor(() => expect(result.current).toBe(false));
+    });
+
+    it('stays true when the LMS rejects the request for a disabled feature', async () => {
+      assignmentTypesMock.mockRejectedValue({
+        response: { status: 403, data: { error_code: 'feature_not_enabled' } },
+      });
+      const { result } = renderQueryHook(() => ({
+        canView: useCanViewGradebook(),
+        assignmentTypes: useAssignmentTypes('course-v1:X'),
+      }));
+      await waitFor(() => expect(result.current.assignmentTypes.isError).toBe(true));
+      expect(result.current.canView).toBe(true);
+    });
+
     it('returns false when the roles query errors out', async () => {
       // 4xx-shaped so the shared retry rule (`query.ts`) doesn't retry it.
       canViewMock.mockRejectedValue({ response: { status: 403 } });
