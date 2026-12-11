@@ -1,6 +1,6 @@
 import { getAssignmentTypes, getCanUserViewGradebook } from './api';
 import { useCourseId } from './courseIdContext';
-import { useGradebookQuery } from './query';
+import { isLmsPermissionDenied, useGradebookQuery } from './query';
 import { assignmentTypesQueryKeys, rolesQueryKeys } from './queryKeys';
 
 /**
@@ -37,11 +37,16 @@ export const useAssignmentTypes = (
  * useCanViewGradebook()
  * The optimistic boolean read of the roles gate used by UI (header, spinner):
  * `true` while the roles query is still loading (the legacy Redux initial state
- * was `true`), the resolved value on success, `false` on error.
+ * was `true`), the resolved value on success, `false` on error. It is also
+ * `false` when the LMS Gradebook API denies the permission even though the
+ * roles allowed it (for example a CCX course with CCX disabled); the shared
+ * assignment-types query is the first gated request and carries that denial.
  */
 export const useCanViewGradebook = (): boolean => {
+  const courseId = useCourseId();
   const { data, isError } = useCanUserViewGradebook();
-  if (isError) {
+  const assignmentTypes = useAssignmentTypes(courseId, { enabled: !!data });
+  if (isError || isLmsPermissionDenied(assignmentTypes.error)) {
     return false;
   }
   return data === undefined ? true : !!data;

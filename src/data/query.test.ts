@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 
-import { gradebookQueryOptions, retryUnlessClientError, useGradebookQuery } from './query';
+import {
+  gradebookQueryOptions, isLmsPermissionDenied, retryUnlessClientError, useGradebookQuery,
+} from './query';
 
 jest.mock('@tanstack/react-query', () => ({
   ...jest.requireActual('@tanstack/react-query'),
@@ -34,6 +36,24 @@ describe('gradebookQueryOptions', () => {
       expect(retryUnlessClientError(0, new Error('network'))).toBe(true);
       expect(retryUnlessClientError(3, new Error('network'))).toBe(false);
     });
+  });
+});
+
+describe('isLmsPermissionDenied', () => {
+  it('is true for a 403 with the LMS `user_permissions` error code', () => {
+    expect(isLmsPermissionDenied({
+      response: { status: 403, data: { error_code: 'user_permissions' } },
+    })).toBe(true);
+  });
+
+  it.each([
+    ['a disabled feature', { response: { status: 403, data: { error_code: 'feature_not_enabled' } } }],
+    ['a 403 without an error code', { response: { status: 403 } }],
+    ['a server error', { response: { status: 500, data: { error_code: 'user_permissions' } } }],
+    ['a network error', new Error('network')],
+    ['no error', null],
+  ])('is false for %s', (_, error) => {
+    expect(isLmsPermissionDenied(error)).toBe(false);
   });
 });
 

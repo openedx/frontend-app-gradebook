@@ -4,12 +4,23 @@ import {
 
 /** Subset of an Axios-style error we inspect, to avoid depending on axios types. */
 interface HttpErrorLike {
-  response?: { status?: number };
+  response?: { status?: number; data?: { error_code?: string } };
 }
 
 const isClientError = (error: unknown): boolean => {
   const status = (error as HttpErrorLike)?.response?.status;
   return typeof status === 'number' && status >= 400 && status < 500;
+};
+
+/**
+ * Whether the LMS Gradebook API refused the request because the user lacks
+ * permission for the course (`course_author_access_required`). A disabled
+ * feature (`feature_not_enabled`), a server error or a network failure is not
+ * a permission denial.
+ */
+export const isLmsPermissionDenied = (error: unknown): boolean => {
+  const response = (error as HttpErrorLike | null)?.response;
+  return response?.status === 403 && response.data?.error_code === 'user_permissions';
 };
 
 export const retryUnlessClientError = (failureCount: number, error: unknown): boolean => {
