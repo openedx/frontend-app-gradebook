@@ -1,5 +1,3 @@
-import { getSiteConfig } from '@openedx/frontend-base';
-
 import api from './api';
 import { pageSize, paramKeys } from './constants';
 import messages from './messages';
@@ -53,24 +51,10 @@ describe('lms service api', () => {
       );
     });
     describe('fetch.roles', () => {
-      beforeEach(() => {
-        utils.stringifyUrl.mockImplementationOnce(jest.requireActual('./utils').stringifyUrl);
-      });
-
-      afterEach(() => utils.stringifyUrl.mockReset());
-
-      it('fetches the roles without a course filter when no course is given', async () => {
-        utils.get.mockResolvedValueOnce({ data: { roles: [] } });
-        await api.fetch.roles();
-        expect(utils.get).toHaveBeenLastCalledWith(`${getSiteConfig().lmsBaseUrl}/api/enrollment/v2/roles/`);
-      });
-
-      it('preserves the courseId parameter for an explicit request', async () => {
-        utils.get.mockResolvedValueOnce({ data: { roles: [] } });
-        await api.fetch.roles(courseId);
-        expect(utils.get).toHaveBeenLastCalledWith(
-          `${getSiteConfig().lmsBaseUrl}/api/enrollment/v2/roles/?courseId=${encodeURIComponent(courseId)}`,
-        );
+      it('fetches all of the user\'s roles', async () => {
+        mockGet(resolveFn);
+        const { data } = await api.fetch.roles();
+        expect(data).toEqual(urls.getRolesUrl());
       });
     });
     describe('fetch.tracks', () => {

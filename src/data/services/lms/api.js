@@ -16,7 +16,7 @@ const { get, post, stringifyUrl } = utils;
  *********************************************************************************/
 const assignmentTypes = (courseId) => get(urls.getAssignmentTypesUrl(courseId));
 const cohorts = (courseId) => get(urls.getCohortsUrl(courseId));
-const roles = (courseId) => get(urls.getRolesUrl(courseId));
+const roles = () => get(urls.getRolesUrl());
 const tracks = (courseId) => get(urls.getTracksUrl(courseId));
 
 /**
