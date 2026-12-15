@@ -14,7 +14,7 @@ export const getCohortsUrl = (courseId) => `${getUrlPrefix()}cohorts/v1/courses/
 export const getTracksUrl = (courseId) => `${getEnrollmentUrl()}course/${courseId}?include_expired=1`;
 export const getBulkHistoryUrl = (courseId) => `${getBulkUpdateUrl(courseId)}history/`;
 export const getAssignmentTypesUrl = (courseId) => stringifyUrl(`${getGradebookUrl(courseId)}grading-info`, { graded_only: true });
-export const getRolesUrl = (courseId) => stringifyUrl(`${getEnrollmentUrl()}roles/`, { courseId });
+export const getRolesUrl = () => `${getEnrollmentUrl()}roles/`;
 /**
  * bulkGradesUrlByRow(courseId, rowId)
  * returns the bulkGrades url with the given rowId.
