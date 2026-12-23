@@ -4,6 +4,7 @@ import { historyRecordLimit } from './constants';
 import * as utils from './utils';
 import urls, {
   bulkGradesUrlByRow,
+  getRolesUrl,
   gradeCsvUrl,
   instructorDashboardUrl,
   interventionExportCsvUrl,
@@ -17,6 +18,10 @@ jest.mock('./utils', () => ({
 
 describe('lms api url methods', () => {
   const courseId = 'course-v1:TestU+CS101+2024';
+
+  it('returns the roles URL without a course filter', () => {
+    expect(getRolesUrl()).toBe(`${getSiteConfig().lmsBaseUrl}/api/enrollment/v2/roles/`);
+  });
 
   describe('bulkGradesUrlByRow', () => {
     it('returns bulkGrades url with error_id', () => {

@@ -51,11 +51,11 @@ describe('lms service api', () => {
       );
     });
     describe('fetch.roles', () => {
-      testSimpleFetch(
-        api.fetch.roles,
-        urls.getRolesUrl(courseId),
-        'fetches from urls.roles',
-      );
+      it('fetches all of the user\'s roles', async () => {
+        mockGet(resolveFn);
+        const { data } = await api.fetch.roles();
+        expect(data).toEqual(urls.getRolesUrl());
+      });
     });
     describe('fetch.tracks', () => {
       testSimpleFetch(
